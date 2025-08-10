@@ -1,0 +1,75 @@
+import os
+import random
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
+
+# پاسخ‌های آماده
+GREETINGS = [
+    "سلام عزیزم 😊 کوثرم، چطور می‌تونم کمکت کنم؟",
+    "سلام! کوثر اینجاست، بگو چه خبره؟ 😄",
+    "درود! کوثر آماده‌ست — موضوع چیه؟ 😉"
+]
+SMALL_TALK = [
+    "آدم که یه چایی بخوره بهتر همه‌چی حل میشه ☕️",
+    "وااای چه خفن! بگو بیشتر 😏",
+    "آهان، فهمیدم! بزن بریم دنبال راه‌حل 😊"
+]
+FLIRTY_PLAYFUL = [
+    "هه؟ دنبال تعریف می‌گردی یا کمک؟ 🤭",
+    "اگه تعریف خواستی، باید کارت رو درست کنی 😅",
+    "تو همین جوری ناز نکن، زود می‌خندم بهت 😄"
+]
+POLITE_RESPONSES = [
+    "حتماً، چشم — الان انجام می‌دم.",
+    "باشه عزیزم، بهت کمک می‌کنم.",
+    "مرسی که گفتی؛ الان روش فکر می‌کنم."
+]
+FALLBACK = [
+    "متأسفم، دقیق متوجه نشدم. می‌تونی ساده‌تر بگی؟",
+    "اِ؟ نفهمیدم، یه بار دیگه بفرست لطفاً 🙂",
+    "ایده‌ی خوبیه ولی نیاز دارم کمی بیشتر بدونم تا جواب بدم."
+]
+
+def persona_reply_for_text(text: str) -> str:
+    t = text.strip().lower()
+    if any(word in t for word in ["سلام", "درود", "hi", "hello"]):
+        return random.choice(GREETINGS)
+    if any(word in t for word in ["خداحافظ", "به‌خیر", "bye"]):
+        return "خدانگهدار عزیزم! هر وقت خواستی حرف بزن — کوثر هستم 🌸"
+    if "?" in t or any(word in t for word in ["چی", "چطور", "چرا", "کجا", "کی"]):
+        return f"{random.choice(POLITE_RESPONSES)} {random.choice(SMALL_TALK)}"
+    if any(word in t for word in ["خوشگلی", "عزیزم", "عالییی", "تبریک"]):
+        return random.choice(FLIRTY_PLAYFUL)
+    if len(t.split()) <= 2:
+        return random.choice(SMALL_TALK)
+    return random.choice(FALLBACK)
+
+async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "سلام! من کوثرم — یه دختر شوخ و مودب 😊\n"
+        "با من راحت چت کن؛ سوال بپرس یا شوخی کن. برای راهنما /help رو بزن."
+    )
+
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "دستورات:\n/start - شروع گفتگو\n/help - این پیام\n"
+        "هر پیامی بدی جواب میدم 😄"
+    )
+
+async def echo_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    reply = persona_reply_for_text(update.message.text or "")
+    await update.message.reply_text(reply)
+
+def main():
+    token = os.getenv("TELEGRAM_TOKEN")
+    if not token:
+        raise RuntimeError("توکن تلگرام در متغیر محیطی TELEGRAM_TOKEN پیدا نشد.")
+
+    app = ApplicationBuilder().token(token).build()
+    app.add_handler(CommandHandler("start", start_command))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(MessageHandler(filters.TEXT & (~filters.COMMAND), echo_message))
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
